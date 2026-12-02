@@ -1,4 +1,4 @@
-# AI-Based Personalized Learning Assistant & Adaptive Assessment Platform
+# AI Generated Personalised Learning Assistant with Automated Notes and Quiz Generation
 **Course / Project Code:** 26P_3CSE326 (Major Project)  
 **Tech Stack:** React (Vite) • Python • PyTorch (EdNet KT2/KT23) • Retrieval-Augmented Generation (RAG) • Local LMS Question Generation
 
