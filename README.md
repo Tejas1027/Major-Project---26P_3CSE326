@@ -1,41 +1,23 @@
-# LearnAI Learning Assistant
-
-A React/Vite frontend and Flask backend for study-material uploads, AI-generated notes and quizzes, tutor chat, learner analytics, and EdNet-based knowledge-tracing predictions.
-
-## Requirements
-
-- Node.js and npm
-- Python 3.10 or later
-- MongoDB (optional at runtime; the backend also keeps a local SQLite cache)
-- An OpenRouter API key for online AI features
-
-## Run locally
-
-1. Copy `backend/.env.example` to `backend/.env` and fill in your own secrets and API key. Never commit `backend/.env`.
-2. In one terminal:
-
-   ```powershell
-   cd backend
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   python app.py
-   ```
-
-3. In another terminal:
-
-   ```powershell
-   cd frontend
-   npm install
-   npm run dev
-   ```
-
-Open the Vite URL shown in the frontend terminal. The Vite development server proxies `/api` requests to Flask on port 5000.
-
-## Configuration
-
-`backend/.env.example` lists the backend settings. Use a unique random `JWT_SECRET` of at least 32 characters. Online notes, quizzes, and tutor answers require a valid OpenRouter key and internet access. Some local retrieval and EdNet prediction functionality can run without calling the AI provider.
-
-## Notes on model files
-
-The repository includes the small EdNet prediction checkpoint. The larger local question-generation model is intentionally not stored in Git; use `backend/download_local_qg_model.py` if you want to install it locally. User uploads and local database files are also excluded.
+Major-Project---26P_3CSE326/
+├── backend/
+│   ├── models/
+│   │   ├── ednet_kt23_candidate/     # Candidate checkpoint & metadata.json
+│   │   ├── ednet_kt23_clean_20261113/# Cleaned training checkpoint & metadata.json
+│   │   └── ednet_kt23_full/          # Full EdNet KT23 trained weights (model.pt)
+│   ├── data/
+│   │   └── quiz_scores.json          # Persistent student assessment records
+│   ├── ednet_model.py                # Knowledge tracing model architecture & inference
+│   ├── train_ednet_kt2.py            # Training pipeline for EdNet KT2/KT23 models
+│   ├── local_question_generator.py   # Automated quiz & question generation logic
+│   ├── rag.py                        # Retrieval-Augmented Generation pipeline
+│   └── EDNET_KT2.md                  # Model architecture & dataset documentation
+├── frontend/
+│   ├── src/
+│   │   ├── pages/
+│   │   │   ├── AITutorChat.jsx       # Conversational AI tutor interface
+│   │   │   └── MyScores.jsx          # Student performance & score analytics UI
+│   │   └── App.jsx                   # Main application routing & layout
+│   ├── vite.config.js                # Vite bundler & proxy configuration
+│   └── package.json                  # Frontend dependencies & scripts
+├── .gitignore                        # Excludes venv, node_modules, .env, and cache files
+└── README.md                         # Project documentation
