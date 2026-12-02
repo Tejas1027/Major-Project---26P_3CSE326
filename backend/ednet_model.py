@@ -18,9 +18,15 @@ class DeepKnowledgeTracing(nn.Module):
         self.rnn = nn.GRU(embedding_dim, hidden_dim, batch_first=True)
         self.output = nn.Linear(hidden_dim, question_count)
 
-    def forward(self, event_tokens):
+    def forward(self, event_tokens, question_indices=None):
         embedded = self.embedding(event_tokens)
         hidden, _ = self.rnn(embedded)
+        if question_indices is not None:
+            # Training has one target question per timestep. Score only that
+            # class instead of materializing logits for every EdNet question.
+            selected_weights = self.output.weight[question_indices]
+            selected_bias = self.output.bias[question_indices]
+            return (hidden * selected_weights).sum(dim=-1) + selected_bias
         return self.output(hidden)
 
 
@@ -30,8 +36,13 @@ class EdNetPredictor:
     def __init__(self, model_dir=None):
         if model_dir is None:
             model_root = Path(__file__).parent / "models"
-            combined_model = model_root / "ednet_kt23"
-            model_dir = combined_model if (combined_model / "metadata.json").exists() else model_root / "ednet_kt2"
+            model_dirs = ("ednet_kt23_full", "ednet_kt23", "ednet_kt2")
+            model_dir = next(
+                (model_root / name for name in model_dirs
+                 if (model_root / name / "metadata.json").exists()
+                 and (model_root / name / "model.pt").exists()),
+                model_root / "ednet_kt2",
+            )
         self.model_dir = Path(model_dir)
         self.model = None
         self.metadata = {}

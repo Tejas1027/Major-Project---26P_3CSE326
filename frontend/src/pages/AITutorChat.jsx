@@ -130,7 +130,7 @@ export default function AITutorChat() {
         <main className="tutor-chat-card">
           <div className="tutor-chat-heading">
             <div><span className="tutor-status-dot" /><strong>Your study tutor</strong></div>
-            <span>Uses relevant notes when available · general questions welcome</span>
+            <span>Answers from your stored notes first · general questions welcome</span>
           </div>
           <div className="tutor-messages" aria-live="polite">
             {messages.map((message, index) => (
@@ -138,7 +138,7 @@ export default function AITutorChat() {
                 <div className={`tutor-message ${message.sender === 'user' ? 'user-message' : 'bot-message'} ${message.error ? 'error-message' : ''}`}>
                   {message.text}
                   {message.citations?.length > 0 && <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid #dbe3ef', fontSize: 12, color: '#64748b' }}>
-                    Sources: {[...new Set(message.citations.map((item) => item.filename))].join(', ')}
+                    From your notes: {[...new Set(message.citations.map((item) => item.filename))].join(', ')}
                     {message.provider === 'offline-rag' && ' · answered from saved notes offline'}
                   </div>}
                 </div>

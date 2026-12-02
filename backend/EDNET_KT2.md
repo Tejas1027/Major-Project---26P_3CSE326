@@ -11,15 +11,21 @@ backend/data/ednet/
   content/questions.csv
 ```
 
-Use `python download_ednet_kt3.py` to fetch the official KT3 archive from the download link documented in the [EdNet repository](https://github.com/riiid/ednet). KT3 is about 763 MB compressed and several GB extracted. The data is under a Creative Commons Attribution-NonCommercial 4.0 license for research use; it cannot be used commercially without separate permission.
+The trainer reads either the extracted layout above or the original `ednet-kt2.zip`, `ednet-kt3.zip`, and `ednet-content.zip` archives directly. Direct ZIP training avoids extracting several GB of logs. Keep the original archives unchanged; exact repeated source rows are filtered while preparing training sequences, and the removal counts are saved in model metadata.
+
+KT2 and KT3 contain overlapping learner histories. The trainer uses the KT3 file for a learner whenever it exists and falls back to KT2 only for a learner missing from KT3. This avoids counting the same learner twice or placing copies of the same learner in different data splits.
+
+The EdNet data is under a Creative Commons Attribution-NonCommercial 4.0 license for research use; it cannot be used commercially without separate permission. Do not upload the raw dataset archives to a public GitHub repository.
 
 ## Train
 
 ```powershell
-.\venv\Scripts\python.exe train_ednet_kt2.py --data-dir data/ednet --max-students 10000 --max-events 600000 --epochs 3 --output-dir models/ednet_kt23
+$env:TEMP = "$PWD\training-temp"
+$env:TMP = $env:TEMP
+.\venv\Scripts\python.exe -B train_ednet_kt2.py --data-dir data/ednet --max-students 0 --max-events 0 --epochs 3 --batch-size 32 --chunk-len 100 --output-dir models/ednet_kt23_full
 ```
 
-The trainer keeps one sequence per student, splits students (80/10/10), and reports train and validation loss. It saves `model.pt` and metadata, including the KT2/KT3 student counts and activity features. The API automatically prefers `models/ednet_kt23` when present and otherwise uses the existing KT2 checkpoint.
+Zero for `--max-students` and `--max-events` means unlimited. The trainer streams per-learner logs into a compact temporary event cache so it does not keep every raw sequence in RAM. It keeps one sequence per learner, prefers KT3, uses KT2 only when KT3 is missing, splits learners (80/10/10), removes exact duplicate rows, and reports train, validation, and held-out test loss. It saves `model.pt` and metadata, including source counts, duplicate and invalid-row counts, split sizes, and activity features. Keep the temporary folder on a drive with enough free space; raw ZIP archives remain unchanged. The app prefers the validated `models/ednet_kt23_full` checkpoint when present, then falls back to `ednet_kt23` and `ednet_kt2`.
 
 ## Predict
 

@@ -108,7 +108,7 @@ export default function UploadNotes() {
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px', fontFamily: 'system-ui, sans-serif' }}>
       <h2 style={{ fontSize: '24px', fontWeight: '600', marginBottom: '8px' }}>Upload Study Material</h2>
       <p style={{ color: '#64748b', marginBottom: '24px' }}>
-        Upload PDFs, Word Documents, or Text files to process with AI.
+        Upload PDFs, Images (PNG/JPG), Word Documents, or Text files to process with AI.
       </p>
 
       {/* File Select & Upload Container */}
@@ -124,7 +124,7 @@ export default function UploadNotes() {
           type="file"
           id="file-upload"
           onChange={handleFileChange}
-          accept=".pdf,.doc,.docx,.txt"
+          accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff"
           style={{ display: 'none' }}
         />
         <label

@@ -35,7 +35,7 @@ export default function Dashboard({ user, onUserChange }) {
       {!user.domain && <section style={{ background: '#fff', padding: 22, border: '1px solid #bfdbfe', borderRadius: 12, marginBottom: 20 }}>
         <h2 style={{ fontSize: 19, margin: '0 0 6px', color: '#0f172a' }}>Tell us what you study</h2>
         <p style={{ color: '#64748b', margin: '0 0 16px', fontSize: 14 }}>Choose your role and add a field or domain. We’ll use it to tailor topic suggestions for your dashboard.</p>
-        <form onSubmit={saveProfile} style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, .7fr) minmax(200px, 1.3fr) auto', gap: 10, alignItems: 'end' }}>
+        <form className="profile-form" onSubmit={saveProfile} style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, .7fr) minmax(200px, 1.3fr) auto', gap: 10, alignItems: 'end' }}>
           <label style={fieldLabel}>I am a
             <select value={role} onChange={(event) => setRole(event.target.value)} style={fieldInput}>
               <option>Student</option><option>Teacher</option><option>Working professional</option><option>Other</option>
@@ -51,9 +51,19 @@ export default function Dashboard({ user, onUserChange }) {
 
       {profile && <section style={{ background: '#eff6ff', padding: 20, border: '1px solid #bfdbfe', borderRadius: 12, marginBottom: 20 }}>
         <span style={{ fontSize: 12, fontWeight: 700, letterSpacing: '.05em', color: '#1d4ed8' }}>YOUR PERSONALIZED NEXT STEP</span>
-        <h2 style={{ fontSize: 18, margin: '7px 0', color: '#0f172a' }}>{profile.recommendation}</h2>
-        {profile.strengths?.length > 0 && <p style={{ margin: '8px 0 0', color: '#166534', fontSize: 14 }}>Strong topics: {profile.strengths.map((item) => `${item.topic} (${item.accuracy}%)`).join(', ')}</p>}
-        {profile.needs_practice?.length > 0 && <p style={{ margin: '6px 0 0', color: '#9a3412', fontSize: 14 }}>Needs practice: {profile.needs_practice.map((item) => `${item.topic} (${item.accuracy}%)`).join(', ')}</p>}
+        <h2 className="learning-next-step-title">{profile.recommendation}</h2>
+        {profile.strengths?.length > 0 && <div className="learning-topic-group learning-topic-group-strengths">
+          <h3>Strong topics</h3>
+          <ul>{profile.strengths.map((item, index) => <li key={`${item.topic}-${index}`}>
+            <span>{item.topic}</span><span className="learning-topic-score">{item.accuracy}%</span>
+          </li>)}</ul>
+        </div>}
+        {profile.needs_practice?.length > 0 && <div className="learning-topic-group learning-topic-group-practice">
+          <h3>Topics to practice</h3>
+          <ul>{profile.needs_practice.map((item, index) => <li key={`${item.topic}-${index}`}>
+            <span>{item.topic}</span><span className="learning-topic-score">{item.accuracy}%</span>
+          </li>)}</ul>
+        </div>}
         <Link to={profile.recommended_topic ? `/take-quiz?topic=${encodeURIComponent(profile.recommended_topic)}` : '/upload'} style={{ display: 'inline-block', marginTop: 12, color: '#1d4ed8', fontWeight: 700, textDecoration: 'none' }}>{profile.recommended_topic ? `Practice ${profile.recommended_topic} →` : 'Start learning →'}</Link>
       </section>}
 

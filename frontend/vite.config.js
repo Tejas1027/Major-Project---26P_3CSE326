@@ -18,6 +18,7 @@ export default defineConfig({
     // generated hostname; never disable Vite's host validation globally.
     allowedHosts: [
       'portions-sally-foo-fin.trycloudflare.com',
+      'nitro-mirage.tail8e0e98.ts.net',
       ...(process.env.VITE_EXTRA_ALLOWED_HOST ? [process.env.VITE_EXTRA_ALLOWED_HOST] : []),
     ],
     proxy: apiProxy,

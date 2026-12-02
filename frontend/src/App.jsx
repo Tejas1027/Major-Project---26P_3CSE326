@@ -84,12 +84,6 @@ function ThemeToggle({ theme, onToggle }) {
   </button>;
 }
 
-function LightSquareField() {
-  return <div className="light-square-field" aria-hidden="true">
-    {Array.from({ length: 10 }, (_, index) => <span className="light-square" key={index} />)}
-  </div>;
-}
-
 function SidebarChatCompanion() {
   return <Link to="/chat" className="sidebar-companion" aria-label="Open AI Tutor Chat">
     <span className="companion-speech">Hi! Click me to chat</span>
@@ -128,9 +122,8 @@ function MainLayout({ user, onUserChange, onSignOut, theme, onToggleTheme }) {
 
   return (
     <div className={`app-theme app-layout ${theme === 'dark' ? 'theme-dark' : 'theme-light'}`} style={{ display: 'flex', minHeight: '100vh', fontFamily: 'system-ui, sans-serif' }}>
-      {theme === 'light' && <LightSquareField />}
-      <aside style={{ width: 240, flexShrink: 0, background: '#0f172a', color: '#fff', padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-        <div>
+      <aside className="app-sidebar" style={{ width: 240, flexShrink: 0, background: '#0f172a', color: '#fff', padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+        <div className="sidebar-navigation">
           <div style={{ fontSize: 20, fontWeight: 750, marginBottom: 30 }}>📖 LearnAI</div>
           <nav style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {navItems.map((item) => {
@@ -139,14 +132,16 @@ function MainLayout({ user, onUserChange, onSignOut, theme, onToggleTheme }) {
             })}
           </nav>
         </div>
-        <SidebarChatCompanion />
-        <div style={{ borderTop: '1px solid #334155', paddingTop: 16, marginTop: 24 }}>
-          <div style={{ fontWeight: 700 }}>{user.name}</div>
-          <div style={{ color: '#94a3b8', fontSize: 13 }}>@{user.username}{user.domain ? ` · ${user.domain}` : ''}</div>
-          <button onClick={onSignOut} style={{ marginTop: 12, padding: '8px 10px', color: '#cbd5e1', background: '#1e293b', border: 0, borderRadius: 7, cursor: 'pointer' }}>Sign out</button>
+        <div className="sidebar-footer">
+          <SidebarChatCompanion />
+          <div className="sidebar-account">
+            <div style={{ fontWeight: 700 }}>{user.name}</div>
+            <div style={{ color: '#94a3b8', fontSize: 13 }}>@{user.username}{user.domain ? ` · ${user.domain}` : ''}</div>
+            <button onClick={onSignOut} style={{ marginTop: 12, padding: '8px 10px', color: '#cbd5e1', background: '#1e293b', border: 0, borderRadius: 7, cursor: 'pointer' }}>Sign out</button>
+          </div>
         </div>
       </aside>
-      <main style={{ flex: 1, minWidth: 0, background: '#f8fafc', padding: 24 }}>
+      <main className="app-main" style={{ flex: 1, minWidth: 0, background: '#f8fafc', padding: 24 }}>
         <div className="app-topbar" style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 10, minHeight: 40, marginBottom: 8 }}>
           <ConnectionStatus />
           <ThemeToggle theme={theme} onToggle={onToggleTheme} />
@@ -205,7 +200,6 @@ export default function App() {
 
   if (checkingSession) return <div className={`app-theme ${theme === 'dark' ? 'theme-dark' : 'theme-light'}`} style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: '#64748b', fontFamily: 'system-ui' }}>Loading your account…</div>;
   if (!user) return <div className={`app-theme auth-theme-shell ${theme === 'dark' ? 'theme-dark' : 'theme-light'}`}>
-    {theme === 'light' && <LightSquareField />}
     <div className="auth-theme-toggle"><ThemeToggle theme={theme} onToggle={toggleTheme} /></div>
     <Auth onAuthenticated={authenticate} />
   </div>;

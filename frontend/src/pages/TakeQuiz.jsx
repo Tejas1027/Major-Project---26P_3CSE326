@@ -1,6 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE_URL } from '../api';
 
+const QUIZ_LOADING_STAGES = [
+  { progress: 18, label: 'Retrieving from your notes…' },
+  { progress: 42, label: 'Analyzing key concepts from your notes…' },
+  { progress: 68, label: 'Verifying the material…' },
+  { progress: 86, label: 'Importing meaningful insights…' },
+  { progress: 94, label: 'Finalizing questions and answer options…' },
+];
+
+const TOPIC_LOADING_STAGES = [
+  { progress: 22, label: 'Retrieving core syllabus concepts…' },
+  { progress: 50, label: 'Analyzing question difficulty & depth…' },
+  { progress: 78, label: 'Verifying accurate options & explanations…' },
+  { progress: 94, label: 'Finalizing your quiz…' },
+];
+
 const TOPIC_GROUPS = [
   {
     name: 'Engineering & Technology',
@@ -37,6 +52,7 @@ const Quiz = () => {
   const [materials, setMaterials] = useState([]);
   const [materialsLoading, setMaterialsLoading] = useState(true);
   const [materialsError, setMaterialsError] = useState('');
+  const [loadingStageIndex, setLoadingStageIndex] = useState(0);
 
   const token = localStorage.getItem('token') || '';
   const routeParams = new URLSearchParams(window.location.search);
@@ -44,6 +60,18 @@ const Quiz = () => {
   const [selectedDocumentId, setSelectedDocumentId] = useState(routeDocumentId || '');
   const useNotes = routeParams.get('use_notes') === '1';
   const selectedMaterial = materials.find((material) => material._id === selectedDocumentId);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setLoadingStageIndex(0);
+      return undefined;
+    }
+    const stages = selectedTopic && !selectedDocumentId ? TOPIC_LOADING_STAGES : QUIZ_LOADING_STAGES;
+    const timer = setInterval(() => {
+      setLoadingStageIndex((prev) => (prev < stages.length - 1 ? prev + 1 : prev));
+    }, 1700);
+    return () => clearInterval(timer);
+  }, [isLoading, selectedTopic, selectedDocumentId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -148,10 +176,22 @@ const Quiz = () => {
           total: questions.length,
           difficulty,
           doc_name: sourceDocument || 'Adaptive Study Quiz',
-          answers: questions.map((question, index) => ({
-            topic: question.topic || 'General',
-            correct: selectedOptions[index] === question.correctAnswer
-          }))
+          answers: questions.map((question, index) => {
+            const selectedIndex = selectedOptions[index];
+            const options = Array.isArray(question.options) ? question.options : [];
+            const correctIndex = typeof question.correctAnswer === 'number' ? question.correctAnswer : 0;
+            return {
+              topic: question.topic || 'General',
+              correct: selectedIndex === correctIndex,
+              question: question.question || '',
+              options,
+              selectedAnswerIndex: typeof selectedIndex === 'number' ? selectedIndex : null,
+              selectedAnswer: typeof selectedIndex === 'number' && options[selectedIndex] !== undefined ? options[selectedIndex] : 'Not answered',
+              correctAnswerIndex: correctIndex,
+              correctAnswer: options[correctIndex] ?? question.correctAnswerText ?? '',
+              explanation: question.explanation || ''
+            };
+          })
         })
       });
     } catch (err) {
@@ -160,10 +200,62 @@ const Quiz = () => {
   };
 
   if (isLoading) {
+    const stages = selectedTopic && !selectedDocumentId ? TOPIC_LOADING_STAGES : QUIZ_LOADING_STAGES;
+    const activeStage = stages[Math.min(loadingStageIndex, stages.length - 1)];
     return (
-      <div style={{ textAlign: 'center', padding: '40px', fontFamily: 'sans-serif' }}>
-        <h2>Generating Quiz...</h2>
-        <p>{selectedTopic ? `Preparing ${numQuestions} questions about ${selectedTopic}.` : 'Reading your study material and preparing conceptual questions.'}</p>
+      <div className="quiz-loading-wrapper" style={{ maxWidth: '580px', margin: '48px auto', padding: '32px 28px', borderRadius: '14px', border: '1px solid #e2e8f0', backgroundColor: '#ffffff', boxShadow: '0 8px 24px rgba(15, 23, 42, 0.06)', textAlign: 'center', fontFamily: 'sans-serif' }}>
+        <h2 style={{ fontSize: '22px', fontWeight: 700, margin: '0 0 8px', color: '#0f172a' }}>Generating Quiz…</h2>
+        <p style={{ margin: '0 0 22px', color: '#64748b', fontSize: '14px' }}>
+          {selectedTopic && !selectedDocumentId
+            ? `Preparing ${numQuestions} ${difficulty} questions about ${selectedTopic}`
+            : `Preparing ${numQuestions} ${difficulty} questions from ${selectedMaterial?.filename || 'your study material'}`}
+        </p>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '13px', fontWeight: 600, color: '#1e293b' }}>
+          <span>{activeStage.label}</span>
+          <span style={{ color: '#2563eb' }}>{activeStage.progress}%</span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={activeStage.progress}
+          aria-label="Quiz generation progress"
+          style={{ width: '100%', height: '12px', borderRadius: '999px', backgroundColor: '#e2e8f0', overflow: 'hidden', position: 'relative' }}
+        >
+          <div
+            style={{
+              width: `${activeStage.progress}%`,
+              height: '100%',
+              borderRadius: '999px',
+              background: 'linear-gradient(90deg, #2563eb 0%, #3b82f6 55%, #06b6d4 100%)',
+              transition: 'width 0.7s ease-in-out',
+            }}
+          />
+        </div>
+
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '18px' }}>
+          {stages.map((stage, idx) => {
+            const done = idx < loadingStageIndex;
+            const current = idx === loadingStageIndex;
+            return (
+              <span
+                key={stage.label}
+                style={{
+                  fontSize: '11px',
+                  fontWeight: current ? 700 : 500,
+                  padding: '4px 9px',
+                  borderRadius: '999px',
+                  backgroundColor: current ? '#dbeafe' : done ? '#dcfce7' : '#f1f5f9',
+                  color: current ? '#1d4ed8' : done ? '#166534' : '#64748b',
+                }}
+              >
+                {done ? '✓ ' : ''}{stage.label.replace('…', '')}
+              </span>
+            );
+          })}
+        </div>
       </div>
     );
   }

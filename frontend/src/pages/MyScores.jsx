@@ -4,6 +4,8 @@ import { API_BASE_URL } from '../api';
 export default function MyScores() {
   const [scores, setScores] = useState([]);
   const [expandedId, setExpandedId] = useState(null);
+  const [expandedTopicKeys, setExpandedTopicKeys] = useState({});
+  const [selectedQuestionByTopic, setSelectedQuestionByTopic] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -102,16 +104,132 @@ export default function MyScores() {
                                 {topics.map((topic, topicIndex) => {
                                   const needsPractice = topic.percentage < 50;
                                   const color = topic.percentage >= 80 ? '#16a34a' : needsPractice ? '#dc2626' : '#d97706';
+                                  const topicKey = `${id}::${topic.topic}::${topicIndex}`;
+                                  const topicQuestions = Array.isArray(topic.questions)
+                                    ? topic.questions
+                                    : (Array.isArray(score.question_results)
+                                      ? score.question_results.filter((q) => (q.topic || 'General').toLowerCase() === String(topic.topic || '').toLowerCase())
+                                      : []);
+                                  const isTopicOpen = Boolean(expandedTopicKeys[topicKey]);
+                                  const defaultWrongIdx = topicQuestions.findIndex((q) => !q.correct);
+                                  const rawSelectedIdx = selectedQuestionByTopic[topicKey];
+                                  const selectedQuestionIdx = typeof rawSelectedIdx === 'number' && topicQuestions[rawSelectedIdx]
+                                    ? rawSelectedIdx
+                                    : (defaultWrongIdx >= 0 ? defaultWrongIdx : 0);
+                                  const activeQuestion = topicQuestions[selectedQuestionIdx];
+
                                   return (
-                                    <div key={`${topic.topic}-${topicIndex}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1fr) minmax(100px, 2fr) auto', gap: 12, alignItems: 'center', padding: '10px 12px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8 }}>
-                                      <div>
-                                        <strong>{topic.topic}</strong>
-                                        <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>{topic.correct}/{topic.total} correct · {topic.wrong} wrong</div>
+                                    <div key={`${topic.topic}-${topicIndex}`} style={{ padding: '12px 14px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8 }}>
+                                      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(150px, 1fr) minmax(100px, 2fr) auto', gap: 12, alignItems: 'center' }}>
+                                        <div>
+                                          <strong>{topic.topic}</strong>
+                                          <div style={{ fontSize: 12, color: '#64748b', marginTop: 3, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                            <span>{topic.correct}/{topic.total} correct · {topic.wrong} wrong</span>
+                                            <button
+                                              type="button"
+                                              aria-expanded={isTopicOpen}
+                                              onClick={() => setExpandedTopicKeys((prev) => ({ ...prev, [topicKey]: !prev[topicKey] }))}
+                                              style={{
+                                                padding: '2px 8px',
+                                                borderRadius: 6,
+                                                border: '1px solid #cbd5e1',
+                                                background: isTopicOpen ? '#eff6ff' : '#f8fafc',
+                                                color: '#1d4ed8',
+                                                fontSize: 12,
+                                                fontWeight: 600,
+                                                cursor: 'pointer'
+                                              }}
+                                            >
+                                              {isTopicOpen ? '▾ Hide questions' : `▸ Question details (${topicQuestions.length || topic.total})`}
+                                            </button>
+                                          </div>
+                                        </div>
+                                        <div style={{ height: 8, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
+                                          <div style={{ width: `${topic.percentage}%`, height: '100%', background: color }} />
+                                        </div>
+                                        <strong style={{ color, whiteSpace: 'nowrap' }}>{topic.percentage}% · {topic.level}</strong>
                                       </div>
-                                      <div style={{ height: 8, borderRadius: 99, background: '#e2e8f0', overflow: 'hidden' }}>
-                                        <div style={{ width: `${topic.percentage}%`, height: '100%', background: color }} />
-                                      </div>
-                                      <strong style={{ color, whiteSpace: 'nowrap' }}>{topic.percentage}% · {topic.level}</strong>
+
+                                      {isTopicOpen && (
+                                        <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
+                                          {topicQuestions.length === 0 ? (
+                                            <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
+                                              Question-level details and explanations are unavailable for this older quiz attempt. Complete a new quiz to review right/wrong questions and explanations here.
+                                            </p>
+                                          ) : (
+                                            <div style={{ display: 'grid', gap: 10 }}>
+                                              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                                                <label htmlFor={`topic-question-select-${topicIndex}`} style={{ fontSize: 13, fontWeight: 600, color: '#334155' }}>
+                                                  Select question:
+                                                </label>
+                                                <select
+                                                  id={`topic-question-select-${topicIndex}`}
+                                                  value={selectedQuestionIdx}
+                                                  onChange={(event) => setSelectedQuestionByTopic((prev) => ({ ...prev, [topicKey]: Number(event.target.value) }))}
+                                                  style={{ flex: '1 1 280px', padding: '7px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', fontSize: 13, color: '#0f172a' }}
+                                                >
+                                                  {topicQuestions.map((qItem, qIdx) => (
+                                                    <option key={qIdx} value={qIdx}>
+                                                      {qItem.correct ? '✓ Right' : '✕ Wrong'} — Q{qItem.question_number || qIdx + 1}: {qItem.question.length > 85 ? `${qItem.question.slice(0, 85)}…` : qItem.question}
+                                                    </option>
+                                                  ))}
+                                                </select>
+                                              </div>
+
+                                              {activeQuestion && (
+                                                <div
+                                                  className="quiz-review-card"
+                                                  style={{
+                                                    padding: '12px 14px',
+                                                    borderRadius: 8,
+                                                    border: `1px solid ${activeQuestion.correct ? '#86efac' : '#fca5a5'}`,
+                                                    background: activeQuestion.correct ? '#f0fdf4' : '#fef2f2',
+                                                    color: '#1f2937'
+                                                  }}
+                                                >
+                                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
+                                                    <strong style={{ fontSize: 14 }}>
+                                                      Q{activeQuestion.question_number || selectedQuestionIdx + 1}. {activeQuestion.question}
+                                                    </strong>
+                                                    <span style={{
+                                                      padding: '3px 9px',
+                                                      borderRadius: 999,
+                                                      fontSize: 12,
+                                                      fontWeight: 700,
+                                                      whiteSpace: 'nowrap',
+                                                      background: activeQuestion.correct ? '#dcfce7' : '#fee2e2',
+                                                      color: activeQuestion.correct ? '#166534' : '#991b1b'
+                                                    }}>
+                                                      {activeQuestion.correct ? '✓ Right' : '✕ Wrong'}
+                                                    </span>
+                                                  </div>
+
+                                                  <div style={{ display: 'grid', gap: 4, fontSize: 13, marginBottom: 8 }}>
+                                                    <div>
+                                                      <strong style={{ color: activeQuestion.correct ? '#166534' : '#991b1b' }}>Your answer: </strong>
+                                                      <span>{activeQuestion.selected_answer || 'Not answered'}</span>
+                                                    </div>
+                                                    {!activeQuestion.correct && activeQuestion.correct_answer && (
+                                                      <div>
+                                                        <strong style={{ color: '#166534' }}>Correct answer: </strong>
+                                                        <span>{activeQuestion.correct_answer}</span>
+                                                      </div>
+                                                    )}
+                                                  </div>
+
+                                                  {activeQuestion.explanation ? (
+                                                    <div className="quiz-review-explanation" style={{ padding: '8px 10px', borderRadius: 6, background: '#ffffff', borderLeft: '3px solid #2563eb', fontSize: 13, color: '#374151' }}>
+                                                      <strong>Explanation: </strong>{activeQuestion.explanation}
+                                                    </div>
+                                                  ) : (
+                                                    <div style={{ fontSize: 12, color: '#64748b' }}>No explanation was recorded for this question.</div>
+                                                  )}
+                                                </div>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      )}
                                     </div>
                                   );
                                 })}
